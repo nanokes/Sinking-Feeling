@@ -4,7 +4,7 @@ A 2D, cooperative, horror puzzle platformer about descending into a massive sink
 ## About
 Two players work together to reach the bottom of a sinkhole. The deeper they go, the darker and more unnerving things become. The only way forward is to solve puzzles with your partner, so you are forced to linger in uncomfortable places until you figure out how to move on.
 
-**Design Pillars**: Cooperative. Unnerving. Cautious.
+**Design Pillars**: Cooperative. Unnerving. Vulnerable.
 
 ### Inspirations
 - Little Nightmares
