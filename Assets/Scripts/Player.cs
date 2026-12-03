@@ -100,7 +100,10 @@ public class Player : MonoBehaviour
 
         foreach (Collider2D hit in Physics2D.OverlapCircleAll(position, interactRadius))
         {
-            if (!hit.TryGetComponent(out Interactable interactable))
+            // The collider may be a child of the Interactable, and must be one it interacts through
+            Interactable interactable = hit.GetComponentInParent<Interactable>();
+
+            if (interactable == null || !interactable.Uses(hit))
             {
                 continue;
             }
