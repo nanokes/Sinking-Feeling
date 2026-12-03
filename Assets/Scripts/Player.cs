@@ -150,6 +150,12 @@ public class Player : MonoBehaviour
 
     void CheckGrounded(Collision2D collision)
     {
+        // Prevent jumping off other players
+        if (collision.gameObject.GetComponentInParent<Player>() != null)
+        {
+            return;
+        }
+
         // Check if a surface is underneath the player
         foreach (ContactPoint2D contact in collision.contacts)
         {

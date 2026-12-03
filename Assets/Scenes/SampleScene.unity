@@ -153,7 +153,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
   speed: 5
-  jumpForce: 13
+  jumpForce: 14.5
   interactRadius: 1
 --- !u!212 &130570094
 SpriteRenderer:
@@ -587,7 +587,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
   speed: 5
-  jumpForce: 15
+  jumpForce: 14.5
   interactRadius: 1
 --- !u!212 &1495855534
 SpriteRenderer:
