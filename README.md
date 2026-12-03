@@ -16,7 +16,7 @@ Two players work together to reach the bottom of a sinkhole. The deeper they go,
 
 ### Requirements
 - Unity Hub
-- Unity Editor version: [`6000.3.9f1`](https://unity.com/releases/editor/whats-new/6000.3.9f1#installs)
+- Unity Editor version: [`6000.3.19f1`](https://unity.com/releases/editor/whats-new/6000.3.19f1#installs)
 - Git
 
 ### Setup
