@@ -8,6 +8,13 @@ public class Player : MonoBehaviour
     public float jumpForce = 7f;
     public float interactRadius = 1f;
 
+    // Set by interactions, e.g. PushPullInteraction slows you down and stops jumping while held.
+    // shortcut: only one interaction can change these at a time; move to counted blocks if two ever overlap
+    [HideInInspector] public float speedMultiplier = 1f;
+    [HideInInspector] public bool canJump = true;
+
+    public Vector2 Velocity => rb.linearVelocity;
+
     private Rigidbody2D rb;
     private PlayerInput playerInput;
 
@@ -59,7 +66,7 @@ public class Player : MonoBehaviour
         }
 
         // Jump if the player is grounded
-        if (jumpAction.WasPressedThisFrame() && isGrounded)
+        if (jumpAction.WasPressedThisFrame() && isGrounded && canJump)
         {
             rb.linearVelocity = new Vector2(
                 rb.linearVelocity.x, jumpForce
@@ -133,7 +140,7 @@ public class Player : MonoBehaviour
 
         // Apply horizontal movement
         rb.linearVelocity = new Vector2(
-            moveInput * speed,
+            moveInput * speed * speedMultiplier,
             rb.linearVelocity.y
         );
     }
