@@ -26,6 +26,9 @@ public class Interactable : MonoBehaviour
 
     void Awake()
     {
+        OnValidate(); // objects added from code never went through the Inspector
+        interaction.Init(this);
+
         // Only child colliders are interaction zones; this object's own collider is its physical body
         if (colliders.Count == 0)
         {
@@ -35,16 +38,15 @@ public class Interactable : MonoBehaviour
             }
         }
 
-        // Zones only mark an area for the player's check; they must never block or push anything
-        foreach (Collider2D zone in colliders) zone.isTrigger = true;
-
         if (colliders.Count == 0)
         {
             Debug.LogError($"{name}: Interactable needs at least one child object with a Collider2D to interact through.", this);
             enabled = false;
+            return;
         }
-        OnValidate(); // objects added from code never went through the Inspector
-        interaction.Init(this);
+
+        // Zones only mark an area for the player's check; they must never block or push anything
+        foreach (Collider2D zone in colliders) zone.isTrigger = true;
     }
 
     // Is this one of the colliders the player may interact through?
@@ -57,21 +59,18 @@ public class Interactable : MonoBehaviour
 
     public void SetFocused(Player player, bool focused)
     {
-        if (focused && !focusedBy.Contains(player)) focusedBy.Add(player);
-        if (focused) return;
-
+        if (focused)
+        {
+            if (!focusedBy.Contains(player)) focusedBy.Add(player);
+            return;
+        }
         focusedBy.Remove(player);
         interaction.FocusLost(player);
     }
 
-    void FixedUpdate()
-    {
-        interaction.FixedTick();
-    }
-
     void OnDisable()
     {
-        interaction?.Stop();
+        interaction.Stop();
     }
 
     // Draws "[E]" (and/or the other player's key) above this object while a player is in range

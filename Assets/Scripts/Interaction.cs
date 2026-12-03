@@ -27,8 +27,6 @@ public abstract class Interaction
     // The player walked or fell out of range of this object.
     public virtual void FocusLost(Player player) {}
 
-    public virtual void FixedTick() {}
-
     // The object was disabled or destroyed: undo anything still applied to a player.
     public virtual void Stop() {}
 }

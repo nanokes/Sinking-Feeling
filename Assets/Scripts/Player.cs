@@ -13,8 +13,6 @@ public class Player : MonoBehaviour
     [HideInInspector] public float speedMultiplier = 1f;
     [HideInInspector] public bool canJump = true;
 
-    public Vector2 Velocity => rb.linearVelocity;
-
     private Rigidbody2D rb;
     private PlayerInput playerInput;
 
