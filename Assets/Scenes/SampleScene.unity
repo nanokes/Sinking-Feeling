@@ -154,6 +154,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   speed: 5
   jumpForce: 13
+  interactRadius: 1
 --- !u!212 &130570094
 SpriteRenderer:
   serializedVersion: 2
@@ -587,6 +588,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   speed: 5
   jumpForce: 15
+  interactRadius: 1
 --- !u!212 &1495855534
 SpriteRenderer:
   serializedVersion: 2
@@ -904,6 +906,7 @@ GameObject:
   - component: {fileID: 1998922616}
   - component: {fileID: 1998922615}
   - component: {fileID: 1998922617}
+  - component: {fileID: 1998922618}
   m_Layer: 0
   m_Name: Interactable Object
   m_TagString: Interactable
@@ -1031,6 +1034,18 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!114 &1998922618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1998922614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6ce55d8a2980c3268f0f5fc6523a35d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Interactable
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

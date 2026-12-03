@@ -6,6 +6,7 @@ public class Player : MonoBehaviour
 {
     public float speed = 5f;
     public float jumpForce = 7f;
+    public float interactRadius = 1f;
 
     private Rigidbody2D rb;
     private PlayerInput playerInput;
@@ -13,6 +14,9 @@ public class Player : MonoBehaviour
     private InputAction leftAction;
     private InputAction rightAction;
     private InputAction jumpAction;
+    private InputAction interactAction;
+
+    private Interactable closestInteractable;
 
     private float moveInput;
     private bool isGrounded;
@@ -36,6 +40,7 @@ public class Player : MonoBehaviour
         leftAction = playerInput.currentActionMap.FindAction("Left");
         rightAction = playerInput.currentActionMap.FindAction("Right");
         jumpAction = playerInput.currentActionMap.FindAction("Jump");
+        interactAction = playerInput.currentActionMap.FindAction("Interact");
     }
 
     void Update()
@@ -62,6 +67,63 @@ public class Player : MonoBehaviour
 
             isGrounded = false;
         }
+
+        // Tell the old and new closest interactable so they can show/hide their prompt
+        Interactable closest = ClosestInteractable();
+
+        if (closest != closestInteractable)
+        {
+            if (closestInteractable != null) closestInteractable.SetFocused(this, false);
+            if (closest != null) closest.SetFocused(this, true);
+            closestInteractable = closest;
+        }
+
+        if (interactAction.WasPressedThisFrame() && closestInteractable != null)
+        {
+            closestInteractable.Interact(this);
+        }
+    }
+
+    // Returns the nearest Interactable within interactRadius, or null if there is none
+    Interactable ClosestInteractable()
+    {
+        Vector2 position = transform.position;
+        Interactable closest = null;
+        float closestDistance = float.MaxValue;
+
+        foreach (Collider2D hit in Physics2D.OverlapCircleAll(position, interactRadius))
+        {
+            if (!hit.TryGetComponent(out Interactable interactable))
+            {
+                continue;
+            }
+
+            // Measure to the collider's nearest edge, not its centre, so big boxes work
+            float distance = (hit.ClosestPoint(position) - position).sqrMagnitude;
+
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closest = interactable;
+            }
+        }
+
+        return closest;
+    }
+
+    // "E" for player 1, "Right Shift" for player 2; shown by the Interactable's prompt
+    public string InteractKey => interactAction.GetBindingDisplayString();
+
+    void OnDisable()
+    {
+        // Don't leave a prompt stuck on screen if this player is disabled or destroyed
+        if (closestInteractable != null) closestInteractable.SetFocused(this, false);
+        closestInteractable = null;
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.DrawWireSphere(transform.position, interactRadius);
     }
 
     void FixedUpdate()
