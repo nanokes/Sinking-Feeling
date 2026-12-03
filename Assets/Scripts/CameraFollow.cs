@@ -5,33 +5,62 @@ public class CameraFollow : MonoBehaviour
     public Transform player1;
     public Transform player2;
 
-    public float followSpeed = 5f;
-    public float deadZone = 3f;
+    public float edgePadding = 1f;
+
+    private Camera cam;
+    private Rigidbody2D rb1;
+    private Rigidbody2D rb2;
+
+    void Start()
+    {
+        cam = GetComponent<Camera>();
+
+        rb1 = player1.GetComponent<Rigidbody2D>();
+        rb2 = player2.GetComponent<Rigidbody2D>();
+    }
 
     void LateUpdate()
     {
-        // Find the midpoint between both players
-        float midpoint = (player1.position.x + player2.position.x) / 2f;
+        // Calculate the horizontal camera boundaries
+        float halfWidth = cam.orthographicSize * cam.aspect;
 
-        Vector3 targetPosition = transform.position;
+        float leftEdge = transform.position.x - halfWidth + edgePadding;
+        float rightEdge = transform.position.x + halfWidth - edgePadding;
 
-        // Check if the players move too far to the right
-        if (midpoint > transform.position.x + deadZone)
+        float leftmost = Mathf.Min(player1.position.x, player2.position.x);
+        float rightmost = Mathf.Max(player1.position.x, player2.position.x);
+
+        Vector3 cameraPosition = transform.position;
+
+        // Move camera to the right
+        if (rightmost > rightEdge)
         {
-            targetPosition.x = midpoint - deadZone;
+            cameraPosition.x += rightmost - rightEdge;
         }
 
-        // Check if the players move too far to the left
-        else if (midpoint < transform.position.x - deadZone)
+        // Move camera to the left
+        else if (leftmost < leftEdge)
         {
-            targetPosition.x = midpoint + deadZone;
+            cameraPosition.x -= leftEdge - leftmost;
         }
 
-        // Smoothly move the camera horizontally
-        transform.position = Vector3.Lerp(
-            transform.position,
-            targetPosition,
-            followSpeed * Time.deltaTime
-        );
+        transform.position = cameraPosition;
+
+        // Recalculate boundaries after moving the camera
+        leftEdge = transform.position.x - halfWidth + edgePadding;
+        rightEdge = transform.position.x + halfWidth - edgePadding;
+
+        // Keep both players inside the camera
+        KeepPlayerInside(rb1, leftEdge, rightEdge);
+        KeepPlayerInside(rb2, leftEdge, rightEdge);
+    }
+
+    void KeepPlayerInside(Rigidbody2D rb, float leftEdge, float rightEdge)
+    {
+        Vector2 position = rb.position;
+
+        position.x = Mathf.Clamp(position.x, leftEdge, rightEdge);
+
+        rb.position = position;
     }
 }
