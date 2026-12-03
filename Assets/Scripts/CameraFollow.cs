@@ -21,14 +21,14 @@ public class CameraFollow : MonoBehaviour
 
     void LateUpdate()
     {
-        // Calculate the horizontal camera boundaries
+        // Calculate camera boundaries
         float halfWidth = cam.orthographicSize * cam.aspect;
 
         float leftEdge = transform.position.x - halfWidth + edgePadding;
         float rightEdge = transform.position.x + halfWidth - edgePadding;
 
-        float leftmost = Mathf.Min(player1.position.x, player2.position.x);
-        float rightmost = Mathf.Max(player1.position.x, player2.position.x);
+        float leftmost = Mathf.Min(rb1.position.x, rb2.position.x);
+        float rightmost = Mathf.Max(rb1.position.x, rb2.position.x);
 
         Vector3 cameraPosition = transform.position;
 
@@ -46,21 +46,27 @@ public class CameraFollow : MonoBehaviour
 
         transform.position = cameraPosition;
 
-        // Recalculate boundaries after moving the camera
+        // Recalculate camera boundaries
         leftEdge = transform.position.x - halfWidth + edgePadding;
         rightEdge = transform.position.x + halfWidth - edgePadding;
 
-        // Keep both players inside the camera
+        // Drag players only when necessary
         KeepPlayerInside(rb1, leftEdge, rightEdge);
         KeepPlayerInside(rb2, leftEdge, rightEdge);
     }
 
     void KeepPlayerInside(Rigidbody2D rb, float leftEdge, float rightEdge)
     {
-        Vector2 position = rb.position;
+        // Drag player to the right
+        if (rb.position.x < leftEdge)
+        {
+            rb.position = new Vector2(leftEdge, rb.position.y);
+        }
 
-        position.x = Mathf.Clamp(position.x, leftEdge, rightEdge);
-
-        rb.position = position;
+        // Drag player to the left
+        else if (rb.position.x > rightEdge)
+        {
+            rb.position = new Vector2(rightEdge, rb.position.y);
+        }
     }
 }

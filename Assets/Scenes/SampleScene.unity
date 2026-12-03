@@ -589,7 +589,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   player1: {fileID: 130570095}
   player2: {fileID: 1495855535}
-  edgePadding: 1
+  edgePadding: 3
 --- !u!114 &250489778
 MonoBehaviour:
   m_ObjectHideFlags: 0
