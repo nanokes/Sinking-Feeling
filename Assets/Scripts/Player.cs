@@ -22,11 +22,18 @@ public class Player : MonoBehaviour
     private InputAction rightAction;
     private InputAction jumpAction;
     private InputAction interactAction;
+    private InputAction usePowerUpAction;
 
     private Interactable closestInteractable;
 
     private float moveInput;
     private bool isGrounded;
+
+    // Currently equipped power-up
+    private PowerUp currentPowerUp;
+
+    public PowerUp CurrentPowerUp => currentPowerUp;
+    public bool HasPowerUp => currentPowerUp != null;
 
     void Awake()
     {
@@ -48,6 +55,9 @@ public class Player : MonoBehaviour
         rightAction = playerInput.currentActionMap.FindAction("Right");
         jumpAction = playerInput.currentActionMap.FindAction("Jump");
         interactAction = playerInput.currentActionMap.FindAction("Interact");
+
+        // Optional action for activating the equipped power-up
+        usePowerUpAction = playerInput.currentActionMap.FindAction("UsePowerUp");
     }
 
     void Update()
@@ -81,8 +91,12 @@ public class Player : MonoBehaviour
         // While locked, keep focus on the held object so Interact lets go of it
         if (!moveLocked && closest != closestInteractable)
         {
-            if (closestInteractable != null) closestInteractable.SetFocused(this, false);
-            if (closest != null) closest.SetFocused(this, true);
+            if (closestInteractable != null)
+                closestInteractable.SetFocused(this, false);
+
+            if (closest != null)
+                closest.SetFocused(this, true);
+
             closestInteractable = closest;
         }
 
@@ -90,6 +104,44 @@ public class Player : MonoBehaviour
         {
             closestInteractable.Interact(this);
         }
+
+        // Activate the currently equipped power-up
+        if (usePowerUpAction != null &&
+            usePowerUpAction.WasPressedThisFrame())
+        {
+            UsePowerUp();
+        }
+
+        // Update the currently equipped power-up
+        currentPowerUp?.Tick();
+    }
+
+    // Equip a new power-up
+    public void EquipPowerUp(PowerUp powerUp)
+    {
+        // Remove the previous power-up first
+        RemovePowerUp();
+
+        currentPowerUp = powerUp;
+
+        currentPowerUp?.Equip(this);
+    }
+
+    // Activate the currently equipped power-up
+    public void UsePowerUp()
+    {
+        if (currentPowerUp != null && currentPowerUp.CanUse())
+        {
+            currentPowerUp.Use();
+        }
+    }
+
+    // Remove the currently equipped power-up
+    public void RemovePowerUp()
+    {
+        currentPowerUp?.Unequip();
+
+        currentPowerUp = null;
     }
 
     // Returns the nearest Interactable within interactRadius, or null if there is none
@@ -128,8 +180,13 @@ public class Player : MonoBehaviour
     void OnDisable()
     {
         // Don't leave a prompt stuck on screen if this player is disabled or destroyed
-        if (closestInteractable != null) closestInteractable.SetFocused(this, false);
+        if (closestInteractable != null)
+            closestInteractable.SetFocused(this, false);
+
         closestInteractable = null;
+
+        // Clean up the equipped power-up
+        RemovePowerUp();
     }
 
     void OnDrawGizmosSelected()
@@ -145,8 +202,14 @@ public class Player : MonoBehaviour
         // Apply horizontal movement (an interaction drives it while locked)
         if (!moveLocked)
         {
-            rb.linearVelocity = new Vector2(moveInput * speed, rb.linearVelocity.y);
+            rb.linearVelocity = new Vector2(
+                moveInput * speed,
+                rb.linearVelocity.y
+            );
         }
+
+        // Update any physics-based power-up functionality
+        currentPowerUp?.FixedTick();
     }
 
     void OnCollisionEnter2D(Collision2D collision)
