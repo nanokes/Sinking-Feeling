@@ -1,21 +1,32 @@
 using System;
-using System.Collections;
 using UnityEngine;
 
-// Grab with Interact, then push or pull by walking. Interact again (or walking out of range) lets go.
+// Grab with Interact, then walk to push or pull. One holder per side, so two players can work a box together.
+// You let go when you press Interact again, fall, get separated from the box, the box falls,
+// or the other player grabs your side (you swap places).
+// No joint: FixedJoint2D is a spring and stretches/oscillates. Instead the box sets its own velocity from the
+// holders' input and drives each holder's horizontal velocity to stay flush against its side.
 // The object needs a Dynamic Rigidbody2D (one is added if missing) and its own Collider2D for its body.
 [Serializable]
 public class PushPullInteraction : Interaction
 {
-    public float holdSpeedMultiplier = 0.5f;
+    [Tooltip("Fraction of the player's normal speed while holding")]
+    public float holdSpeedMultiplier = 0.3f;
+
+    [Tooltip("Let go when the player or the box falls faster than this")]
+    public float fallReleaseSpeed = 2f;
+
+    [Tooltip("Furthest a player's side can be from the box's side to grab, and how far apart before letting go")]
+    public float breakDistance = 1f;
+
+    const float FlushTolerance = 0.05f;
 
     private Rigidbody2D rb;
     private Collider2D body;
     private SpriteRenderer sprite;
     private Color originalColor;
-    private Player holder;
-    private FixedJoint2D anchor;
-    private Coroutine snapping;
+    private Player left;  // holding the box's left side
+    private Player right; // holding the box's right side
 
     // Not held: can still fall, but walking into it won't shove it.
     const RigidbodyConstraints2D Locked = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
@@ -26,6 +37,8 @@ public class PushPullInteraction : Interaction
         base.Init(owner);
         if (!owner.TryGetComponent(out rb)) rb = owner.gameObject.AddComponent<Rigidbody2D>();
         rb.constraints = Locked;
+        // Must match the players' Interpolate, or the gap to a holder looks wider/narrower with speed
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         body = owner.GetComponent<Collider2D>(); // the object's own collider, not the child zones
 
         if (owner.TryGetComponent(out sprite)) originalColor = sprite.color;
@@ -33,75 +46,134 @@ public class PushPullInteraction : Interaction
 
     public override void Interact(Player player)
     {
-        if (holder == player) Release();
-        else if (holder == null) Grab(player); // the other player can't steal it mid-push
+        if (player == left || player == right)
+        {
+            Release(player);
+            return;
+        }
+
+        // Already holding something else, mid-air, standing on top, too far, or the box is falling
+        bool onLeft = OnLeft(player);
+        if (player.moveLocked || !player.IsGrounded) return;
+        if (player.GetComponent<Collider2D>().bounds.min.y > body.bounds.max.y - FlushTolerance) return;
+        if (Mathf.Abs(Gap(player, onLeft)) > breakDistance) return;
+        if (rb.linearVelocity.y < -fallReleaseSpeed) return;
+
+        // The other player already holds this side: take their spot, they get yours
+        Player current = onLeft ? left : right;
+        if (current != null)
+        {
+            SwapX(current, player);
+            Release(current);
+        }
+
+        if (onLeft) left = player;
+        else right = player;
+
+        player.moveLocked = true;
+        Tint();
     }
 
     public override void FocusLost(Player player)
     {
-        if (holder == player) Release();
+        Release(player);
     }
 
     public override void Stop()
     {
-        Release(); // never leave a player stuck slow/unable to jump
+        // Never leave a player stuck locked
+        Release(left);
+        Release(right);
     }
 
-    void Grab(Player player)
+    public override void FixedTick()
     {
-        holder = player;
-        player.speedMultiplier = 0f; // no walking while sliding into place
-        player.canJump = false;
-        if (sprite != null && player.TryGetComponent(out SpriteRenderer playerSprite)) sprite.color = playerSprite.color;
+        if (left == null && right == null) return;
 
-        snapping = owner.StartCoroutine(SlideBesideThenAnchor(player));
+        bool boxFalling = rb.linearVelocity.y < -fallReleaseSpeed;
+        if (left != null && ShouldLetGo(left, true, boxFalling)) Release(left);
+        if (right != null && ShouldLetGo(right, false, boxFalling)) Release(right);
+        if (left == null && right == null) return;
+
+        // Holders still sliding into place don't move the box yet. Pushing together isn't faster;
+        // pushing against each other cancels out.
+        float boxSpeed = Effort(left, true) + Effort(right, false);
+        float max = Mathf.Max(MaxSpeed(left), MaxSpeed(right));
+        boxSpeed = Mathf.Clamp(boxSpeed, -max, max);
+        // Frozen on X unless someone is actually moving it, so a player bumping it can't shove it
+        rb.constraints = boxSpeed == 0f ? Locked : Free;
+        rb.linearVelocity = new Vector2(boxSpeed, rb.linearVelocity.y);
+
+        if (left != null) Follow(left, true, boxSpeed);
+        if (right != null) Follow(right, false, boxSpeed);
     }
 
-    // Moves the player flush against whichever side of the box they're on, then anchors the box to them.
-    // Swap the walk loop for an animation later; the anchoring at the end stays the same.
-    IEnumerator SlideBesideThenAnchor(Player player)
+    bool ShouldLetGo(Player player, bool onLeft, bool boxFalling)
+    {
+        return boxFalling
+            || player.GetComponent<Rigidbody2D>().linearVelocity.y < -fallReleaseSpeed
+            || Mathf.Abs(Gap(player, onLeft)) > breakDistance;
+    }
+
+    float Effort(Player player, bool onLeft)
+    {
+        if (player == null || Mathf.Abs(Gap(player, onLeft)) > FlushTolerance) return 0f;
+        return player.MoveInput * MaxSpeed(player);
+    }
+
+    float MaxSpeed(Player player) => player == null ? 0f : player.speed * holdSpeedMultiplier;
+
+    // Moves with the box, plus whatever closes the gap to its side (this is also the slide-in on grab,
+    // at normal walking speed). Any velocity the player had when grabbing is overwritten here.
+    void Follow(Player player, bool onLeft, float boxSpeed)
     {
         Rigidbody2D playerRb = player.GetComponent<Rigidbody2D>();
-        Bounds playerBounds = player.GetComponent<Collider2D>().bounds;
-
-        float targetCenterX = playerBounds.center.x < body.bounds.center.x
-            ? body.bounds.min.x - playerBounds.extents.x
-            : body.bounds.max.x + playerBounds.extents.x;
-
-        float x = playerRb.position.x;
-        float endX = x + (targetCenterX - playerBounds.center.x);
-
-        // Walk there at the player's normal movement speed
-        while (x != endX)
-        {
-            x = Mathf.MoveTowards(x, endX, player.speed * Time.fixedDeltaTime);
-            playerRb.MovePosition(new Vector2(x, playerRb.position.y));
-            yield return new WaitForFixedUpdate();
-        }
-
-        // Anchor at the now-flush offset: walking toward the box pushes, away pulls
-        rb.constraints = Free;
-        anchor = owner.gameObject.AddComponent<FixedJoint2D>();
-        anchor.connectedBody = playerRb;
-        anchor.frequency = 0f; // fully stiff, no spring
-
-        player.speedMultiplier = holdSpeedMultiplier;
-        snapping = null;
+        float catchUp = Mathf.Clamp(Gap(player, onLeft) / Time.fixedDeltaTime, -player.speed, player.speed);
+        playerRb.linearVelocity = new Vector2(boxSpeed + catchUp, playerRb.linearVelocity.y);
     }
 
-    void Release()
+    // How far the player must move on X to sit just beside the given side of the box. It stops a contact
+    // offset short of touching: the box moves by its own velocity, and contact would make them shove each other.
+    float Gap(Player player, bool onLeft)
     {
-        if (holder == null) return;
-        if (snapping != null) owner.StopCoroutine(snapping);
-        snapping = null;
+        Bounds p = player.GetComponent<Collider2D>().bounds;
+        float skin = 2f * Physics2D.defaultContactOffset;
+        float target = onLeft ? body.bounds.min.x - p.extents.x - skin : body.bounds.max.x + p.extents.x + skin;
+        return target - p.center.x;
+    }
 
-        holder.speedMultiplier = 1f;
-        holder.canJump = true;
-        holder = null;
+    bool OnLeft(Player player) => player.GetComponent<Collider2D>().bounds.center.x < body.bounds.center.x;
 
-        if (anchor != null) UnityEngine.Object.Destroy(anchor);
-        anchor = null;
-        rb.constraints = Locked;
-        if (sprite != null) sprite.color = originalColor;
+    static void SwapX(Player a, Player b)
+    {
+        Rigidbody2D ra = a.GetComponent<Rigidbody2D>();
+        Rigidbody2D rbb = b.GetComponent<Rigidbody2D>();
+        float x = ra.position.x;
+        ra.position = new Vector2(rbb.position.x, ra.position.y);
+        rbb.position = new Vector2(x, rbb.position.y);
+    }
+
+    void Release(Player player)
+    {
+        if (player == null || (player != left && player != right)) return;
+
+        if (player == left) left = null;
+        else right = null;
+        player.moveLocked = false;
+
+        if (left == null && right == null)
+        {
+            rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            rb.constraints = Locked;
+        }
+        Tint();
+    }
+
+    // Box shows a holder's colour (or its own when nobody holds it)
+    void Tint()
+    {
+        if (sprite == null) return;
+        Player shown = left != null ? left : right;
+        sprite.color = shown != null && shown.TryGetComponent(out SpriteRenderer s) ? s.color : originalColor;
     }
 }

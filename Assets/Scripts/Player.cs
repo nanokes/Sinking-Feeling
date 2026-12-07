@@ -8,10 +8,12 @@ public class Player : MonoBehaviour
     public float jumpForce = 7f;
     public float interactRadius = 1f;
 
-    // Set by interactions, e.g. PushPullInteraction slows you down and stops jumping while held.
-    // shortcut: only one interaction can change these at a time; move to counted blocks if two ever overlap
-    [HideInInspector] public float speedMultiplier = 1f;
-    [HideInInspector] public bool canJump = true;
+    // Set by interactions (e.g. PushPullInteraction): no jumping, focus stays on what you're holding,
+    // and the interaction drives your horizontal velocity from MoveInput.
+    [HideInInspector] public bool moveLocked;
+
+    public float MoveInput => moveInput;
+    public bool IsGrounded => isGrounded;
 
     private Rigidbody2D rb;
     private PlayerInput playerInput;
@@ -64,7 +66,7 @@ public class Player : MonoBehaviour
         }
 
         // Jump if the player is grounded
-        if (jumpAction.WasPressedThisFrame() && isGrounded && canJump)
+        if (jumpAction.WasPressedThisFrame() && isGrounded && !moveLocked)
         {
             rb.linearVelocity = new Vector2(
                 rb.linearVelocity.x, jumpForce
@@ -76,7 +78,8 @@ public class Player : MonoBehaviour
         // Tell the old and new closest interactable so they can show/hide their prompt
         Interactable closest = ClosestInteractable();
 
-        if (closest != closestInteractable)
+        // While locked, keep focus on the held object so Interact lets go of it
+        if (!moveLocked && closest != closestInteractable)
         {
             if (closestInteractable != null) closestInteractable.SetFocused(this, false);
             if (closest != null) closest.SetFocused(this, true);
@@ -139,11 +142,11 @@ public class Player : MonoBehaviour
         // Reset grounded state before physics simulation
         isGrounded = false;
 
-        // Apply horizontal movement
-        rb.linearVelocity = new Vector2(
-            moveInput * speed * speedMultiplier,
-            rb.linearVelocity.y
-        );
+        // Apply horizontal movement (an interaction drives it while locked)
+        if (!moveLocked)
+        {
+            rb.linearVelocity = new Vector2(moveInput * speed, rb.linearVelocity.y);
+        }
     }
 
     void OnCollisionEnter2D(Collision2D collision)

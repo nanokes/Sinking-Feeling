@@ -68,6 +68,11 @@ public class Interactable : MonoBehaviour
         interaction.FocusLost(player);
     }
 
+    void FixedUpdate()
+    {
+        interaction.FixedTick();
+    }
+
     void OnDisable()
     {
         interaction.Stop();

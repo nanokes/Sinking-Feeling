@@ -24,6 +24,9 @@ public abstract class Interaction
 
     public abstract void Interact(Player player);
 
+    // Runs every physics step, from the Interactable's FixedUpdate.
+    public virtual void FixedTick() {}
+
     // The player walked or fell out of range of this object.
     public virtual void FocusLost(Player player) {}
 
