@@ -28,6 +28,9 @@ public class PushPullInteraction : Interaction
     private Player left;  // holding the box's left side
     private Player right; // holding the box's right side
 
+    // Used by ThrowPowerUp to check if the box is currently being held.
+    public bool IsHeld => left != null || right != null;
+
     // Not held: can still fall, but walking into it won't shove it.
     const RigidbodyConstraints2D Locked = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
     const RigidbodyConstraints2D Free = RigidbodyConstraints2D.FreezeRotation;
@@ -46,6 +49,9 @@ public class PushPullInteraction : Interaction
 
     public override void Interact(Player player)
     {
+        // Prevent players from grabbing the box while it is being carried or thrown.
+        if (ThrowPowerUp.IsBusy(rb)) return;
+
         if (player == left || player == right)
         {
             Release(player);
@@ -88,6 +94,9 @@ public class PushPullInteraction : Interaction
 
     public override void FixedTick()
     {
+        // Let ThrowPowerUp control the box's physics while it is being carried or thrown.
+        if (ThrowPowerUp.IsBusy(rb)) return;
+
         if (left == null && right == null) return;
 
         bool boxFalling = rb.linearVelocity.y < -fallReleaseSpeed;
@@ -161,7 +170,8 @@ public class PushPullInteraction : Interaction
         else right = null;
         player.moveLocked = false;
 
-        if (left == null && right == null)
+        // Do not freeze the box's horizontal movement while it is being thrown.
+        if (left == null && right == null && !ThrowPowerUp.IsBusy(rb))
         {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
             rb.constraints = Locked;

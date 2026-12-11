@@ -847,7 +847,7 @@ GameObject:
   - component: {fileID: 1968789159}
   - component: {fileID: 1968789158}
   m_Layer: 0
-  m_Name: Circle
+  m_Name: Power-up
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -964,7 +964,7 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.25727177, g: 1, b: 0, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -1116,7 +1116,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7333540866189873219, guid: 9f7a59df35cc80149bb83ec8d84e9281, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -3.19
+      value: -2.77
       objectReference: {fileID: 0}
     - target: {fileID: 7333540866189873219, guid: 9f7a59df35cc80149bb83ec8d84e9281, type: 3}
       propertyPath: m_LocalPosition.y

@@ -7,6 +7,9 @@ public class CameraFollow : MonoBehaviour
 
     public float edgePadding = 1f;
 
+    // Higher values zoom the camera out
+    public float zoomSize = 8f;
+
     private Camera cam;
     private Rigidbody2D rb1;
     private Rigidbody2D rb2;
@@ -21,6 +24,9 @@ public class CameraFollow : MonoBehaviour
 
     void LateUpdate()
     {
+        // Set the camera's zoom level
+        cam.orthographicSize = zoomSize;
+
         // Calculate camera boundaries
         float halfWidth = cam.orthographicSize * cam.aspect;
 

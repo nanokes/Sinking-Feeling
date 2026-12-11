@@ -8,6 +8,14 @@ public class Player : MonoBehaviour
     public float jumpForce = 7f;
     public float interactRadius = 1f;
 
+    [Header("Throw Power-Up Settings")]
+    public float minThrowPower = 5f;
+    public float maxThrowPower = 30f;
+    public float throwMaxAngle = 90f;
+    public float throwAngleCycle = 1.5f;
+    public float throwPowerCycle = 1f;
+    public float throwAirControl = 20f;
+
     // Set by interactions (e.g. PushPullInteraction): no jumping, focus stays on what you're holding,
     // and the interaction drives your horizontal velocity from MoveInput.
     [HideInInspector] public bool moveLocked;
@@ -83,6 +91,13 @@ public class Player : MonoBehaviour
             Facing = moveInput;
         }
 
+        // Check if the player is currently aiming a throw
+        bool throwing = currentPowerUp is ThrowPowerUp throwPowerUp &&
+                        throwPowerUp.IsAiming;
+
+        // Check if the player is being carried or thrown by another player
+        bool beingThrown = ThrowPowerUp.IsBusy(rb);
+
         // Jump if the player is grounded
         if (jumpAction.WasPressedThisFrame() && isGrounded && !moveLocked)
         {
@@ -96,8 +111,17 @@ public class Player : MonoBehaviour
         // Tell the old and new closest interactable so they can show/hide their prompt
         Interactable closest = ClosestInteractable();
 
+        // Hide interaction prompts while aiming, being carried, or being thrown
+        if (throwing || beingThrown)
+        {
+            if (closestInteractable != null)
+                closestInteractable.SetFocused(this, false);
+
+            closestInteractable = null;
+        }
+
         // While locked, keep focus on the held object so Interact lets go of it
-        if (!moveLocked && closest != closestInteractable)
+        else if (!moveLocked && closest != closestInteractable)
         {
             if (closestInteractable != null)
                 closestInteractable.SetFocused(this, false);
@@ -108,14 +132,19 @@ public class Player : MonoBehaviour
             closestInteractable = closest;
         }
 
-        if (interactAction.WasPressedThisFrame() && closestInteractable != null)
+        // Prevent normal interactions while aiming or being thrown
+        if (interactAction.WasPressedThisFrame() &&
+            closestInteractable != null &&
+            !throwing &&
+            !beingThrown)
         {
             closestInteractable.Interact(this);
         }
 
         // Activate the currently equipped power-up
         if (usePowerUpAction != null &&
-            usePowerUpAction.WasPressedThisFrame())
+            usePowerUpAction.WasPressedThisFrame() &&
+            !beingThrown)
         {
             UsePowerUp();
         }
@@ -138,7 +167,10 @@ public class Player : MonoBehaviour
     // Activate the currently equipped power-up
     public void UsePowerUp()
     {
-        if (currentPowerUp != null && currentPowerUp.CanUse())
+        // A player cannot activate their power-up while being carried or thrown
+        if (currentPowerUp != null &&
+            currentPowerUp.CanUse() &&
+            !ThrowPowerUp.IsBusy(rb))
         {
             currentPowerUp.Use();
         }
@@ -164,7 +196,17 @@ public class Player : MonoBehaviour
             // The collider may be a child of the Interactable, and must be one it interacts through
             Interactable interactable = hit.GetComponentInParent<Interactable>();
 
-            if (interactable == null || !interactable.Uses(hit))
+            if (interactable == null ||
+                !interactable.isActiveAndEnabled ||
+                !interactable.Uses(hit))
+            {
+                continue;
+            }
+
+            // Ignore objects that are currently being carried or thrown
+            Rigidbody2D interactableBody = interactable.GetComponent<Rigidbody2D>();
+
+            if (ThrowPowerUp.IsBusy(interactableBody))
             {
                 continue;
             }
@@ -183,7 +225,9 @@ public class Player : MonoBehaviour
     }
 
     // "E" for player 1, "Right Shift" for player 2; shown by the Interactable's prompt
-    public string InteractKey => interactAction.GetBindingDisplayString();
+    public string InteractKey => interactAction != null
+        ? interactAction.GetBindingDisplayString()
+        : "";
 
     void OnDisable()
     {
