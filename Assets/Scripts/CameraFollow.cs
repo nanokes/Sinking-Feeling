@@ -10,6 +10,12 @@ public class CameraFollow : MonoBehaviour
     // Higher values zoom the camera out
     public float zoomSize = 8f;
 
+    // How far from the center players can move before the camera follows
+    public float followDistance = 3f;
+
+    // How quickly the camera follows the players
+    public float followSpeed = 8f;
+
     private Camera cam;
     private Rigidbody2D rb1;
     private Rigidbody2D rb2;
@@ -38,16 +44,46 @@ public class CameraFollow : MonoBehaviour
 
         Vector3 cameraPosition = transform.position;
 
+        // Calculate the midpoint between both players
+        float midpoint = (leftmost + rightmost) / 2f;
+
+        float targetX = cameraPosition.x;
+
         // Move camera to the right
         if (rightmost > rightEdge)
         {
-            cameraPosition.x += rightmost - rightEdge;
+            targetX += rightmost - rightEdge;
         }
 
         // Move camera to the left
         else if (leftmost < leftEdge)
         {
-            cameraPosition.x -= leftEdge - leftmost;
+            targetX -= leftEdge - leftmost;
+        }
+
+        // Follow both players before they reach the screen boundaries
+        else if (midpoint > cameraPosition.x + followDistance)
+        {
+            targetX = midpoint - followDistance;
+        }
+        else if (midpoint < cameraPosition.x - followDistance)
+        {
+            targetX = midpoint + followDistance;
+        }
+
+        // Move immediately at the screen boundary,
+        // otherwise follow smoothly
+        if (rightmost > rightEdge || leftmost < leftEdge)
+        {
+            cameraPosition.x = targetX;
+        }
+        else
+        {
+            cameraPosition.x = Mathf.Lerp(
+                cameraPosition.x,
+                targetX,
+                1f - Mathf.Exp(-followSpeed * Time.deltaTime)
+            );
         }
 
         transform.position = cameraPosition;
