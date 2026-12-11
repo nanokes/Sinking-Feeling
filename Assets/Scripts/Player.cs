@@ -15,6 +15,9 @@ public class Player : MonoBehaviour
     public float MoveInput => moveInput;
     public bool IsGrounded => isGrounded;
 
+    // 1 = right, -1 = left: the last direction the player walked
+    public float Facing { get; private set; } = 1f;
+
     private Rigidbody2D rb;
     private PlayerInput playerInput;
 
@@ -73,6 +76,11 @@ public class Player : MonoBehaviour
         if (rightAction.IsPressed())
         {
             moveInput += 1f;
+        }
+
+        if (moveInput != 0f && !moveLocked)
+        {
+            Facing = moveInput;
         }
 
         // Jump if the player is grounded
